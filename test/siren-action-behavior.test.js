@@ -90,6 +90,35 @@ describe('siren-action-behavior', () => {
 		});
 	});
 
+	describe('action query parameters', () => {
+		const href = '/orders?tag=a+b&tag=c&empty=&page=1';
+
+		it('preserves repeated GET parameters and lets action fields override defaults', () => {
+			const action = {
+				href,
+				method: 'GET',
+				fields: [{ name: 'tag' }, { name: 'page', value: 2 }]
+			};
+			expect(element.getSirenFields(action)).to.deep.equal([
+				{ name: 'tag', value: 'a b' },
+				{ name: 'tag', value: 'c' },
+				{ name: 'empty', value: '' },
+				{ name: 'page', value: 2 }
+			]);
+			expect(element.getEntityUrl(action).search).to.equal('?tag=a+b&tag=c&empty=&page=2');
+		});
+
+		it('keeps unrelated HEAD parameters when callers supply repeated fields', () => {
+			const fields = [{ name: 'tag', value: 'x' }, { name: 'tag', value: 'y' }];
+			const url = element.getEntityUrl({ href, method: 'HEAD' }, fields);
+			expect(url.search).to.equal('?empty=&page=1&tag=x&tag=y');
+		});
+
+		it('does not copy query parameters into POST fields', () => {
+			expect(element.getSirenFields({ href, method: 'POST' })).to.deep.equal([]);
+		});
+	});
+
 	describe('send action unit tests', () => {
 		beforeEach(() => {
 			sinon.stub(window, 'fetch');
