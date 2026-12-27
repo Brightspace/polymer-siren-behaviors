@@ -10,25 +10,25 @@ window.D2L = window.D2L || {};
 window.D2L.PolymerBehaviors = window.D2L.PolymerBehaviors || {};
 window.D2L.PolymerBehaviors.Siren = window.D2L.PolymerBehaviors.Siren || {};
 
+// Explicit values replace URL defaults by name. Keep repeated values from either source.
+function mergeQueryFields(url, fields) {
+	const names = new Set(fields.map(field => field.name));
+	const defaults = [];
+	url.searchParams.forEach((value, name) => {
+		if (!names.has(name)) {
+			defaults.push({ name, value });
+		}
+	});
+	return defaults.concat(fields);
+}
+
 /*
 * Behavior for processing siren actions
 * @polymerBehavior
 */
 D2L.PolymerBehaviors.Siren.SirenActionBehaviorImpl = {
 	getSirenFields: function(action) {
-		var url = new URL(action.href, window.location.origin);
 		var fields = [];
-		if (action.method === 'GET' || action.method === 'HEAD') {
-			for (var param in url.searchParams.entries()) {
-				fields.push({ name: param[0], value: param[1] });
-			}
-			// Disable URLSearchParams until they are fully supported (i.e. Edge)
-		/*
-		} else if (window.URLSearchParams && action.type === 'application/x-www-form-urlencoded') {
-			fields = new URLSearchParams();
-		*/
-		}
-
 		if (action.fields && action.fields.forEach) {
 			action.fields.forEach(function(field) {
 				if (field.value === undefined) {
@@ -37,6 +37,9 @@ D2L.PolymerBehaviors.Siren.SirenActionBehaviorImpl = {
 				// if the field is specified multiple times, assume it is intentional
 				fields.push({ name: field.name, value: field.value });
 			});
+		}
+		if (action.method === 'GET' || action.method === 'HEAD') {
+			return mergeQueryFields(new URL(action.href, window.location.origin), fields);
 		}
 		return fields;
 	},
@@ -48,8 +51,8 @@ D2L.PolymerBehaviors.Siren.SirenActionBehaviorImpl = {
 
 		var url = new URL(action.href, window.location.origin);
 
-		fields = fields || this.getSirenFields(action);
 		if (action.method === 'GET' || action.method === 'HEAD') {
+			fields = fields ? mergeQueryFields(url, fields) : this.getSirenFields(action);
 			var params = this._createURLSearchParams(fields);
 			url = new URL(url.pathname + '?' + params.toString(), url.origin);
 		}
